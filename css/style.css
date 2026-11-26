@@ -107,7 +107,9 @@ a{color:inherit;text-decoration:none}
 .relq .rq .tg{font-weight:700;margin-right:5px}
 .relq .rq .tg.z{color:var(--blue)}
 .relq .rq .tg.o{color:var(--gold-600)}
-.kp-pop{position:absolute;bottom:calc(100% + 10px);left:0;z-index:80;width:300px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(22,43,35,.18);padding:14px 16px;font-size:var(--fs-read-sub);line-height:1.65;color:#33413A;display:none;pointer-events:auto}
+/* 默认向上展开；位置由 app.js placePop() 按可用空间调整（.below 翻到下方、maxHeight 内部滚动、左右收回屏幕内） */
+.kp-pop{position:absolute;bottom:calc(100% + 10px);left:0;z-index:80;width:min(300px,calc(100vw - 16px));max-height:calc(100vh - 120px);overflow:auto;overscroll-behavior:contain;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(22,43,35,.18);padding:14px 16px;font-size:var(--fs-read-sub);line-height:1.65;color:#33413A;display:none;pointer-events:auto}
+.kp-pop.below{bottom:auto;top:calc(100% + 10px)}
 .relq .rq.open .kp-pop{display:block}
 .kp-pop .kp-t{font-weight:700;color:var(--green-900);font-size:var(--fs-read-title);margin-bottom:4px}
 .kp-pop .kp-q{color:#5A6B60}
@@ -118,7 +120,7 @@ a{color:inherit;text-decoration:none}
 /* 题目关联考点入口 */
 .kp-link{position:relative;display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--blue);background:var(--blue-bg);border-radius:99px;padding:2px 9px;cursor:pointer;flex:none}
 .kp-link.open{background:var(--green-700);color:#fff}
-.kp-link .kp-pop{width:280px}
+.kp-link .kp-pop{width:min(280px,calc(100vw - 16px))}
 /* 悬停弹层只给真正支持悬停的设备（鼠标/触控板）；触屏上 :hover 会粘住，导致再次点击无法收起，触屏一律走点击切换 .open */
 @media (hover:hover){
   .relq .rq:hover .kp-pop,.kp-link:hover .kp-pop{display:block}

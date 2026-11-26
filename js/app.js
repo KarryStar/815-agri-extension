@@ -79,6 +79,25 @@ function kpChip(kp,extra){
   const t=pt.t.replace(/[★☆]/g,"");
   return `<span class="kp-link" data-kp="${kp.c}-${kp.p}"><span class="dot"></span>考点：${esc(t)}${extra||""}<span class="kp-pop"><span class="kp-t">${esc(ch.no)} ${esc(t)}</span><span class="kp-q">${esc((pt.c||"").slice(0,72))}…</span><span class="kp-go">点击进入该考点 →</span></span></span>`;
 }
+/* 关联题弹层定位：默认向上展开，上方放不下就翻到下方，并按该侧的可用空间限制高度（内部滚动）；
+   左右贴边时水平收回屏幕内 */
+function placePop(anchor){
+  const pop=anchor.querySelector(".kp-pop");if(!pop)return;
+  pop.classList.remove("below");pop.style.left=pop.style.right=pop.style.maxHeight="";
+  if(!pop.getBoundingClientRect().width)return;    /* 未显示（如触屏上的悬停弹层） */
+  const a=anchor.getBoundingClientRect();
+  const vw=document.documentElement.clientWidth,vh=document.documentElement.clientHeight;
+  const top=$(".topbar").offsetHeight;
+  const above=a.top-top-10,below=vh-a.bottom-10;
+  const down=above<Math.min(pop.getBoundingClientRect().height,160)&&below>above;
+  if(down)pop.classList.add("below");
+  pop.style.maxHeight=Math.max(down?below:above,160)+"px";
+  const p=pop.getBoundingClientRect(),shift=p.left<8?8-p.left:p.right>vw-8?vw-8-p.right:0;
+  if(shift){
+    const right=getComputedStyle(pop).right!=="auto";   /* 真题卡片里的考点标签是右对齐的 */
+    pop.style[right?"right":"left"]=(right?-shift:shift)+"px";
+  }
+}
 function goKp(c,p){
   closeSide();
   state.chapter=c;
@@ -439,14 +458,21 @@ function bind(){
 $("#menuBtn").addEventListener("click",()=>{state.side=true;$("#sidebar").classList.add("open");$("#mask").classList.add("show");document.body.classList.add("no-scroll");});
   $("#mask").addEventListener("click",closeSide);
   /* 考点关联 */
-  $$(".kp-link").forEach(el=>el.addEventListener("click",e=>{
-    e.stopPropagation();const[c,p]=el.dataset.kp.split("-").map(Number);goKp(c,p);
-  }));
-  $$(".rq").forEach(el=>el.addEventListener("click",e=>{
-    e.stopPropagation();
-    $$(".rq.open").forEach(o=>{if(o!==el)o.classList.remove("open");});
-    el.classList.toggle("open");
-  }));
+  $$(".kp-link").forEach(el=>{
+    el.addEventListener("mouseenter",()=>placePop(el));    /* 鼠标悬停即显示，进入时定位 */
+    el.addEventListener("click",e=>{
+      e.stopPropagation();const[c,p]=el.dataset.kp.split("-").map(Number);goKp(c,p);
+    });
+  });
+  $$(".rq").forEach(el=>{
+    el.addEventListener("mouseenter",()=>placePop(el));
+    el.addEventListener("click",e=>{
+      e.stopPropagation();
+      $$(".rq.open").forEach(o=>{if(o!==el)o.classList.remove("open");});
+      el.classList.toggle("open");
+      placePop(el);                                       /* 触屏靠点击展开，展开后再定位 */
+    });
+  });
   /* 回到顶部 */
   const fab=$("#fab");fab.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
   /* 章节完成 */
@@ -582,6 +608,7 @@ window.addEventListener("resize",()=>{charts.forEach(c=>{try{c.resize()}catch(_)
 window.addEventListener("scroll",()=>{
   const f=$("#fab");if(!f)return;
   f.style.display=(window.scrollY>400&&COMPACT.matches)?"flex":"none";
+  const o=$(".rq.open");if(o)placePop(o);   /* 页面滚动后，点开的弹层跟着标签重新定位 */
 },{passive:true});
 /* 点击弹层外任意位置或按 Esc，关闭打开的关联题弹层 */
 document.addEventListener("click",e=>{
