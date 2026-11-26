@@ -139,6 +139,7 @@ function render(){
   else if(v==="quiz")html=viewQuiz();
   else html=viewHome();
   $("#content").innerHTML=html;
+  $("#content").dataset.view=v;   /* 供 CSS 按页面类型调整版心宽度 */
   $("#topTitle").textContent=titleOf(v);
   $("#topCrumb").textContent=crumbOf(v);
   nav();
