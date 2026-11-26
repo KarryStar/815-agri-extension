@@ -281,18 +281,22 @@ table.tbl tr:last-child td{border-bottom:none}
   .grid-3,.grid-4{grid-template-columns:repeat(2,1fr)}
   .grid-2{grid-template-columns:1fr}
 }
-@media (max-width:760px){
-  body{font-size:14.5px}
-  .sidebar{transform:translateX(-100%);width:280px}
-  .sidebar.open{transform:none}
+/* 平板及以下（含 iPad 竖屏）：侧边栏收进抽屉，改用底部标签导航。
+   关闭时 visibility:hidden，键盘 Tab 与读屏不会落到屏幕外的抽屉里 */
+@media (max-width:1024px){
+  .sidebar{transform:translateX(-100%);width:280px;visibility:hidden;transition:transform .28s ease,visibility 0s .28s}
+  .sidebar.open{transform:none;visibility:visible;transition:transform .28s ease}
   .mask.show{display:block}
   .main{margin-left:0}
-  .topbar{height:calc(52px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 14px 6px;align-items:flex-end}
   .topbar .menu-btn{display:flex}
+  .tabbar{display:flex}
+  .content{padding:22px 20px 100px}
+}
+@media (max-width:760px){
+  body{font-size:14.5px}
+  .topbar{height:calc(52px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 14px 6px;align-items:flex-end}
   .topbar .crumb{display:none}
   .content{padding:18px 14px 90px}
-  .tabbar{display:flex}
-  .fab{display:flex}
   .hero{padding:26px 20px}
   .hero h1{font-size:24px}
   .grid-3,.grid-4{grid-template-columns:1fr 1fr}
@@ -300,6 +304,10 @@ table.tbl tr:last-child td{border-bottom:none}
   .chart-box .cv{height:200px}
   .timeline{grid-template-columns:64px 32px 1fr;gap:0 8px}
   .tl-item .t{font-size:12.5px}
+}
+/* 手机：顶栏信息胶囊过多会把页面标题挤没，隐藏分值胶囊并只留倒计时 */
+@media (max-width:560px){
+  .topbar .exam-chip,.topbar .chip-d{display:none}
 }
 @media (max-width:420px){
   .grid-3,.grid-4{grid-template-columns:1fr}

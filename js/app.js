@@ -9,6 +9,9 @@ const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const store={get(k,d){try{return JSON.parse(localStorage.getItem("a815_"+k))??d}catch(e){return d}},set(k,v){try{const P="a815_"+k;const raw=localStorage.getItem(P);localStorage.setItem(P,JSON.stringify(v));if(window.__storeChanged)try{window.__storeChanged(k,raw==null?null:JSON.parse(raw),v,"a815_")}catch(_){}}catch(e){}}};
 const STARS=s=>"★".repeat(s)+"☆".repeat(3-s);
+/* 抽屉式布局（侧边栏收起、底部标签导航）的断点，须与 style.css 的 max-width:1024px 一致；
+   用 matchMedia 判断，保证与 CSS 媒体查询同时切换 */
+const COMPACT=window.matchMedia("(max-width:1024px)");
 /* 知识点内容格式化：序号逐条换行；句首短语标题（含带括号形式）独立成行并加粗，括号内容与冒号不加粗 */
 const fmt=c=>{
   let s=esc(c).replace(/[①-⑳]/g,m=>"<br>"+m);
@@ -18,7 +21,8 @@ const fmt=c=>{
 };
 const today=new Date();
 const dDays=Math.ceil((new Date(2026,11,19)-today)/864e5);
-$("#todayChip").textContent=(today.getMonth()+1)+"月"+today.getDate()+"日 · "+(dDays>0?"距考研 "+dDays+" 天":"考研进行中 · 加油！");
+/* 窄屏下 .chip-d（日期部分）由 CSS 隐藏，只留倒计时，给页面标题让出空间 */
+$("#todayChip").innerHTML='<span class="chip-d">'+((today.getMonth()+1)+"月"+today.getDate()+"日 · ")+'</span>'+(dDays>0?"距考研 "+dDays+" 天":"考研进行中 · 加油！");
 
 /* 题目稳定 ID：按章节+题干哈希，增删/插入题目不会导致本地进度错位 */
 function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))>>>0;return h.toString(36);}
@@ -142,7 +146,7 @@ function render(){
   const k=viewKey();
   if(k!==lastViewKey)window.scrollTo({top:0,left:0});
   lastViewKey=k;
-  $("#fab").style.display=(window.scrollY>400&&window.innerWidth<=760)?"flex":"none";
+  $("#fab").style.display=(window.scrollY>400&&COMPACT.matches)?"flex":"none";
   if(v==="home")setTimeout(drawCharts,30);
 }
 function titleOf(v){
@@ -575,7 +579,7 @@ window.addEventListener("hashchange",()=>{applyHash();render();});
 window.addEventListener("resize",()=>{charts.forEach(c=>{try{c.resize()}catch(_){}});});
 window.addEventListener("scroll",()=>{
   const f=$("#fab");if(!f)return;
-  f.style.display=(window.scrollY>400&&window.innerWidth<=760)?"flex":"none";
+  f.style.display=(window.scrollY>400&&COMPACT.matches)?"flex":"none";
 },{passive:true});
 /* 点击弹层外任意位置或按 Esc，关闭打开的关联题弹层 */
 document.addEventListener("click",e=>{
