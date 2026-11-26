@@ -305,16 +305,41 @@ function viewChapter(){
 }
 
 /* ===== 名词解释 ===== */
-function viewTerms(){
-  const chs=[...new Set(DATA.terms.map(t=>t.ch))];
+/* 当前章节/已背筛选与搜索词命中的名词 */
+function termList(){
   const q=state.termQ.trim();
   const learned=store.get("termLearned",{});
-  let list=DATA.terms.filter(t=>(state.termFilter==="全部"||t.ch===state.termFilter)
+  return DATA.terms.filter(t=>(state.termFilter==="全部"||t.ch===state.termFilter)
     &&(state.termLearn==="全部"||(state.termLearn==="已背")===!!learned[t.n])
     &&(!q||t.n.includes(q)||(t.d&&t.d.includes(q))));
-  const nLearned=Object.keys(learned).length;
+}
+/* 名词列表（卡片/列表两种模式）与空结果提示；搜索时只重绘这一段 */
+function termListHtml(list){
+  const learned=store.get("termLearned",{});
+  return (state.termMode==="grid"?`
+  <div class="term-grid">
+    ${list.map(t=>{const l=learned[t.n];return`
+    <div class="tcard ${l?"learned":""}" data-term="${esc(t.n)}">
+      <div class="inner">
+        <div class="face front">${l?'<span class="lb">已背</span>':""}<div class="cn">${esc(t.n)}</div><div class="ch">第 ${t.ch} 章 · ${STARS(t.s||2)}</div></div>
+        <div class="face back"><div class="d">${esc(t.d)}</div>${t.k?`<div class="k">关键词：${esc(t.k)}</div>`:""}<button class="mark ${l?"on":""}" data-term="${esc(t.n)}">${l?"已背 ✓ 点击取消":"标记为已背"}</button></div>
+      </div>
+    </div>`}).join("")}
+  </div>`:`
+  <div class="card" style="overflow:hidden">
+    ${list.map(t=>{const l=learned[t.n];return`
+    <div class="pt ${l?"s2":""}" style="border-radius:0;border-left:none;border-bottom:1px solid var(--line);margin-bottom:0;cursor:pointer" data-term="${esc(t.n)}" data-locked>
+      <div class="hd"><span class="tt">${esc(t.n)}</span><span class="badge green">第 ${t.ch} 章</span>${l?`<span class="badge blue">已背</span>`:""}<span class="st">${STARS(t.s||2)}</span></div>
+      <div class="bd" style="${l?"":"display:none"}">${esc(t.d)}</div>
+    </div>`}).join("")}
+  </div>`)+(list.length===0?`<div class="empty">没有匹配的名词，换个关键词试试</div>`:"");
+}
+function viewTerms(){
+  const chs=[...new Set(DATA.terms.map(t=>t.ch))];
+  const list=termList();
+  const nLearned=Object.keys(store.get("termLearned",{})).length;
   return `
-  <div class="section-t"><span class="en">名词解释 · ${list.length}/${DATA.terms.length}</span><span class="sub">已背 ${nLearned} 个 · 点击卡片翻面，翻面后可标记</span></div>
+  <div class="section-t"><span class="en">名词解释 · <span id="termCount">${list.length}</span>/${DATA.terms.length}</span><span class="sub">已背 ${nLearned} 个 · 点击卡片翻面，翻面后可标记</span></div>
   <hr class="divider">
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
     <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="termQ" placeholder="搜索名词…" value="${esc(state.termQ)}"></div>
@@ -332,26 +357,28 @@ function viewTerms(){
     <button class="f ${state.termLearn==="未背"?"on":""}" data-learnf="未背">未背</button>
     <button class="f ${state.termLearn==="已背"?"on":""}" data-learnf="已背">已背</button>
   </div>
-  ${state.termMode==="grid"?`
-  <div class="term-grid">
-    ${list.map(t=>{const l=learned[t.n];return`
-    <div class="tcard ${l?"learned":""}" data-term="${esc(t.n)}">
-      <div class="inner">
-        <div class="face front">${l?'<span class="lb">已背</span>':""}<div class="cn">${esc(t.n)}</div><div class="ch">第 ${t.ch} 章 · ${STARS(t.s||2)}</div></div>
-        <div class="face back"><div class="d">${esc(t.d)}</div>${t.k?`<div class="k">关键词：${esc(t.k)}</div>`:""}<button class="mark ${l?"on":""}" data-term="${esc(t.n)}">${l?"已背 ✓ 点击取消":"标记为已背"}</button></div>
-      </div>
-    </div>`}).join("")}
-  </div>`:`
-  <div class="card" style="overflow:hidden">
-    ${list.map(t=>{const l=learned[t.n];return`
-    <div class="pt ${l?"s2":""}" style="border-radius:0;border-left:none;border-bottom:1px solid var(--line);margin-bottom:0;cursor:pointer" data-term="${esc(t.n)}" data-locked>
-      <div class="hd"><span class="tt">${esc(t.n)}</span><span class="badge green">第 ${t.ch} 章</span>${l?`<span class="badge blue">已背</span>`:""}<span class="st">${STARS(t.s||2)}</span></div>
-      <div class="bd" style="${l?"":"display:none"}">${esc(t.d)}</div>
-    </div>`}).join("")}
-  </div>`}
-  ${list.length===0?`<div class="empty">没有匹配的名词，换个关键词试试</div>`:""}`;
+  <div id="termList">${termListHtml(list)}</div>`;
 }
-
+/* 搜索词变化时只重绘列表，不重建输入框：整页重渲染会把正在打字的输入框换成新元素，
+   输入法的拼字过程被打断（拼音还没上屏就被拆散） */
+function refreshTermList(){
+  const list=termList();
+  $("#termList").innerHTML=termListHtml(list);
+  $("#termCount").textContent=list.length;
+  bindTerms();
+}
+function bindTerms(){
+  $$(".tcard").forEach(el=>el.addEventListener("click",()=>el.classList.toggle("flip")));
+  $$(".tcard .mark").forEach(el=>el.addEventListener("click",e=>{
+    e.stopPropagation();
+    const t=el.dataset.term,learned=store.get("termLearned",{});
+    learned[t]?delete learned[t]:learned[t]=1;store.set("termLearned",learned);render();
+  }));
+  $$("[data-term][data-locked]").forEach(el=>el.addEventListener("click",()=>{
+    const t=el.dataset.term,learned=store.get("termLearned",{});
+    learned[t]?delete learned[t]:learned[t]=1;store.set("termLearned",learned);render();
+  }));
+}
 /* ===== 真题 ===== */
 function viewExams(){
   const years=[...new Set(DATA.exams.map(e=>e.y))].sort((a,b)=>b-a);
@@ -483,22 +510,16 @@ $("#menuBtn").addEventListener("click",()=>{state.side=true;$("#sidebar").classL
     store.set("chDone",done);render();
   });
   /* 名词 */
-  $$(".tcard").forEach(el=>el.addEventListener("click",()=>el.classList.toggle("flip")));
-  $$(".tcard .mark").forEach(el=>el.addEventListener("click",e=>{
-    e.stopPropagation();
-    const t=el.dataset.term,learned=store.get("termLearned",{});
-    learned[t]?delete learned[t]:learned[t]=1;store.set("termLearned",learned);render();
-  }));
-  $$("[data-term][data-locked]").forEach(el=>el.addEventListener("click",()=>{
-    const t=el.dataset.term,learned=store.get("termLearned",{});
-    learned[t]?delete learned[t]:learned[t]=1;store.set("termLearned",learned);render();
-  }));
+  bindTerms();
   const tq=$("#termQ");
-  if(tq)tq.addEventListener("input",()=>{
-    state.termQ=tq.value;render();
-    const el=$("#termQ");
-    if(el){el.focus();const n=el.value.length;try{el.setSelectionRange(n,n)}catch(_){}}
-  });
+  if(tq){
+    /* 拼字（输入法组词）期间不筛选，上屏后再筛：拼音字母本身匹配不到任何名词 */
+    let composing=false;
+    const filter=()=>{state.termQ=tq.value;refreshTermList();};
+    tq.addEventListener("compositionstart",()=>{composing=true;});
+    tq.addEventListener("compositionend",()=>{composing=false;filter();});
+    tq.addEventListener("input",e=>{if(!composing&&!e.isComposing)filter();});
+  }
   $$("[data-termf]").forEach(el=>el.addEventListener("click",()=>{
     state.termFilter=el.dataset.termf==="全部"?"全部":+el.dataset.termf;render();
   }));
