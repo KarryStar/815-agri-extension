@@ -424,7 +424,7 @@ function quizEssay(list){
 }
 
 /* ===== 事件绑定 ===== */
-function closeSide(){$("#sidebar").classList.remove("open");$("#mask").classList.remove("show");}
+function closeSide(){$("#sidebar").classList.remove("open");$("#mask").classList.remove("show");document.body.classList.remove("no-scroll");}
 function bind(){
   /* 全局导航 */
   $$("[data-go]").forEach(el=>el.addEventListener("click",()=>{
@@ -435,7 +435,8 @@ function bind(){
     else location.hash=target;
     closeSide();
   }));
-  $("#menuBtn").addEventListener("click",()=>{state.side=true;$("#sidebar").classList.add("open");$("#mask").classList.add("show");});
+  /* 抽屉打开时锁定背景滚动（body.no-scroll） */
+$("#menuBtn").addEventListener("click",()=>{state.side=true;$("#sidebar").classList.add("open");$("#mask").classList.add("show");document.body.classList.add("no-scroll");});
   $("#mask").addEventListener("click",closeSide);
   /* 考点关联 */
   $$(".kp-link").forEach(el=>el.addEventListener("click",e=>{
@@ -588,7 +589,7 @@ document.addEventListener("click",e=>{
     $$(".rq.open").forEach(el=>el.classList.remove("open"));
 });
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape")$$(".rq.open").forEach(el=>el.classList.remove("open"));
+  if(e.key==="Escape"){$$(".rq.open").forEach(el=>el.classList.remove("open"));closeSide();}
 });
 
 /* 启动 */

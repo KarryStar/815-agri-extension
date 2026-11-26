@@ -278,13 +278,15 @@
   .sync-btn{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--green-100,#E4EFE8);color:var(--green-700,#2E6B4F);cursor:pointer;flex:none;border:none}
   .sync-btn:hover{background:var(--green-700,#2E6B4F);color:#fff}
   .sync-btn svg{width:17px;height:17px}
-  .sync-mask{position:fixed;inset:0;background:rgba(22,43,35,.45);z-index:300;display:none;align-items:flex-start;justify-content:center;padding:max(16px,calc(env(safe-area-inset-top) + 12px)) 14px calc(20px + env(safe-area-inset-bottom));overflow:auto}
+  body.sync-open{overflow:hidden}
+  .sync-mask{position:fixed;inset:0;background:rgba(22,43,35,.45);z-index:300;display:none;align-items:flex-start;justify-content:center;padding:max(16px,calc(env(safe-area-inset-top) + 12px)) 14px calc(20px + env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}
   .sync-mask.show{display:flex}
   .sync-modal{background:#fff;border-radius:16px;max-width:640px;width:100%;padding:22px 22px 18px;box-shadow:0 18px 60px rgba(0,0,0,.25);font-size:13.5px;color:#24312B;line-height:1.7}
   .sync-modal h3{font-family:var(--serif,serif);font-size:18px;color:var(--green-900,#1E4D3A);display:flex;align-items:center;margin:0 0 10px}
   .sync-modal h4{font-size:13.5px;color:var(--green-900,#1E4D3A);margin:18px 0 6px;padding-left:8px;border-left:3px solid var(--gold-500,#C9963D)}
   .sync-modal .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
-  .sync-modal input{flex:1;min-width:120px;padding:7px 10px;border:1px solid #E2E6DC;border-radius:8px;font-size:13px;font-family:inherit}
+  /* 字号不低于 16px：iOS 上小于 16px 的输入框在聚焦时会被系统自动放大整页 */
+  .sync-modal input{flex:1;min-width:120px;padding:5px 10px;border:1px solid #E2E6DC;border-radius:8px;font-size:16px;font-family:inherit}
   .sync-modal input:focus{outline:2px solid var(--green-300,#8FBFA4)}
   .sync-modal .btn{padding:6px 14px;border-radius:99px;font-size:12.5px;font-weight:600;cursor:pointer;border:none;background:var(--green-100,#E4EFE8);color:var(--green-700,#2E6B4F)}
   .sync-modal .btn.pri{background:var(--green-700,#2E6B4F);color:#fff}
@@ -341,8 +343,10 @@
       <pre id="syncLog"></pre>
     </div>`;
     document.body.appendChild(mask);
-    mask.addEventListener("click", e => { if (e.target === mask) mask.classList.remove("show"); });
-    mask.querySelector("#syncClose").addEventListener("click", () => mask.classList.remove("show"));
+    /* 弹窗显示期间锁定背景滚动（body.sync-open） */
+    const closeMask = () => { mask.classList.remove("show"); document.body.classList.remove("sync-open"); };
+    mask.addEventListener("click", e => { if (e.target === mask) closeMask(); });
+    mask.querySelector("#syncClose").addEventListener("click", closeMask);
     mask.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => onAct(b.dataset.act)));
     mask.querySelector("#syncDevice").addEventListener("change", e => { cfg.device = e.target.value.trim() || cfg.device; saveCfg(cfg); });
     mask.querySelector("#syncAuto").addEventListener("change", e => { cfg.auto = e.target.checked; saveCfg(cfg); });
@@ -392,6 +396,7 @@
     const el = document.getElementById("syncLog");
     if (el) el.textContent = logLines.join("\n");
     document.getElementById("syncMask").classList.add("show");
+    document.body.classList.add("sync-open");
   }
   const busy = {};
   async function manualSync(be, mode) {
