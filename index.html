@@ -68,5 +68,10 @@
 <script src="data/relq.js"></script>
 <script src="js/sync.js"></script>
 <script src="js/app.js"></script>
-</body>
+<script>
+/* 离线缓存由根站 Service Worker 统一提供（scope=/）。根站页面会自行注册；这里也注册一次，
+   直接从本站入口进来（分享的链接、单独添加到主屏幕）同样能离线使用 */
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{}));
+</script>
+
 </html>
