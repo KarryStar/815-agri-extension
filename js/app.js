@@ -379,6 +379,7 @@ function bindTerms(){
     learned[t]?delete learned[t]:learned[t]=1;store.set("termLearned",learned);render();
   }));
 }
+
 /* ===== 真题 ===== */
 function viewExams(){
   const years=[...new Set(DATA.exams.map(e=>e.y))].sort((a,b)=>b-a);
@@ -482,7 +483,7 @@ function bind(){
     closeSide();
   }));
   /* 抽屉打开时锁定背景滚动（body.no-scroll） */
-$("#menuBtn").addEventListener("click",()=>{state.side=true;$("#sidebar").classList.add("open");$("#mask").classList.add("show");document.body.classList.add("no-scroll");});
+  $("#menuBtn").addEventListener("click",()=>{state.side=true;$("#sidebar").classList.add("open");$("#mask").classList.add("show");document.body.classList.add("no-scroll");});
   $("#mask").addEventListener("click",closeSide);
   /* 考点关联 */
   $$(".kp-link").forEach(el=>{
