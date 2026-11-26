@@ -327,6 +327,8 @@ table.tbl tr:last-child td{border-bottom:none}
 /* 手机：顶栏信息胶囊过多会把页面标题挤没，隐藏分值胶囊并只留倒计时 */
 @media (max-width:560px){
   .topbar .exam-chip,.topbar .chip-d{display:none}
+  /* 区块标题与说明上下排列，标题不被挤成两行 */
+  .section-t{flex-direction:column;align-items:flex-start;gap:2px}
 }
 @media (max-width:420px){
   .grid-3,.grid-4{grid-template-columns:1fr}
